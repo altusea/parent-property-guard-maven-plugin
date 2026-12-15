@@ -1,0 +1,143 @@
+# Parent Property Guard Maven Plugin
+
+一个 Maven 插件：检查当前 POM 中显式声明的 `properties`，是否**覆写了父 POM（含祖先 POM）中同名的属性，并且把版本号改小了**。发现这种“降级”时默认让构建失败。
+
+例如父 POM 定义：
+
+```xml
+<properties>
+  <junit.version>5.10.2</junit.version>
+</properties>
+```
+
+子 POM 写：
+
+```xml
+<properties>
+  <junit.version>5.9.0</junit.version>
+</properties>
+```
+
+插件会报错并终止构建：
+
+```
+[ERROR] Property 'junit.version' is set to 5.9.0 in the current POM, which is lower than 5.10.2 from parent com.example:sample-parent:1.0.0.
+[ERROR] Failed to execute goal com.example.parentguard:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
+        on project sample-child-bad: Found 1 property override(s) below the parent POM's version: junit.version
+```
+
+升级（`5.11.0`）、保持一致（`5.10.2`）、新增父 POM 没有的属性、覆盖非版本号属性（如编码、路径）都不会报错。
+
+## 构建与本地安装
+
+需要 JDK 17+ 和 Maven 3.9.x。
+
+```bash
+cd parent-property-guard-maven-plugin
+mvn clean install
+```
+
+> 当前坐标是示例值 `com.example.parentguard:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT`，
+> 发布前请把 `pom.xml` 里的 `groupId` / `artifactId` / `version` 和源码包名改成你自己的。
+
+## 使用
+
+### 方式一：绑定到 `validate` 阶段（推荐）
+
+在子 POM 中配置：
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>com.example.parentguard</groupId>
+      <artifactId>parent-property-guard-maven-plugin</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
+      <executions>
+        <execution>
+          <goals>
+            <goal>check</goal>
+          </goals>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
+</build>
+```
+
+`check` 默认绑定 `validate` 阶段，之后执行 `mvn validate`、`mvn package`、`mvn verify` 等都会自动检查。
+
+如果项目是多模块结构，也可以放在父 POM 的 `<pluginManagement>` 里统一管理版本，再由需要检查的模块声明。
+
+### 方式二：命令行直接调用
+
+```bash
+mvn com.example.parentguard:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
+```
+
+## 参数
+
+| 参数 | 用户属性 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `skip` | `parentPropertyGuard.skip` | `false` | 跳过检查 |
+| `failOnViolation` | `parentPropertyGuard.failOnViolation` | `true` | 违规时是否使构建失败；设为 `false` 时只输出 WARN |
+| `excludedProperties` | `parentPropertyGuard.excludedProperties` | 空 | 永不检查的属性名列表；命令行可用逗号分隔，如 `-DparentPropertyGuard.excludedProperties=api.version,foo.version` |
+
+POM 中配置示例：
+
+```xml
+<configuration>
+  <failOnViolation>false</failOnViolation>
+  <excludedProperties>
+    <excludedProperty>api.level</excludedProperty>
+  </excludedProperties>
+</configuration>
+```
+
+命令行临时关闭（只告警）：
+
+```bash
+mvn validate -DparentPropertyGuard.failOnViolation=false
+```
+
+## 判定规则
+
+1. **只检查当前 POM 自己声明的属性**：通过 Maven 的原始模型（original model）取出当前 POM 的 `<properties>`，继承自父 POM 的属性不算当前 POM 的声明。
+2. **父方基准是父 POM 的生效属性**：包含父 POM 自身及其祖先 POM 的属性。若父 POM 没有同名属性，则不算覆写，直接忽略。
+3. **比较的是解析后的值**：当前 POM 的属性若是表达式（如 `${foo.base.version}`），使用当前项目生效属性中的解析结果再比较；父方使用父项目的生效属性值。
+4. **只比较“像版本号”的值**：值需匹配 `^\d+(?:[._+-][0-9A-Za-z]+)*$`，例如 `1`、`1.2.3`、`1.0.0-SNAPSHOT`、`2.1.0.RELEASE`、`1.2.3-rc1+build.5`。`UTF-8`、`${revision}`、路径等非版本值会被忽略。
+5. **版本大小使用 Maven 自己的 `ComparableVersion` 规则**（`org.apache.maven.artifact.versioning.ComparableVersion`）：`1.9 < 1.10`、`1.0 == 1.0.0`、`1.0.0-SNAPSHOT < 1.0.0`、`1.0.0 == 1.0.0.RELEASE`。只有严格小于父方版本才报错；相等或更高都允许。
+
+## 示例工程
+
+`examples/` 下有可直接运行的父子 POM：
+
+- `examples/parent`：父 POM，定义几个带版本的属性
+- `examples/child-bad`：把 `junit.version` 从 `5.10.2` 降到 `5.9.0`，应当构建失败
+- `examples/child-good`：只做升级/保持一致，应当构建成功
+
+```bash
+# 先安装插件到本地仓库
+mvn install
+
+# 预期 BUILD FAILURE，并指出 junit.version
+mvn -f examples/child-bad/pom.xml validate
+
+# 预期 BUILD SUCCESS
+mvn -f examples/child-good/pom.xml validate
+```
+
+## 测试
+
+```bash
+mvn test
+```
+
+单元测试覆盖：检测降级、忽略升级/相等/新增属性/非版本值/排除项、解析表达式后的当前值、`ComparableVersion` 排序语义等。
+
+## 已知边界
+
+- 若当前 POM 覆盖的属性值解析后仍含未解析表达式（例如父 POM 与当前 POM 对 `${revision}` 的解析结果对不上），该值不像版本号，会被跳过。
+- 插件只比较属性值，不检查依赖版本是否与父 POM 的 `dependencyManagement` 一致。
+- 属性名相同但父方值不是版本（或当前值不是版本）的情况不报告，插件不会去猜测语义。
+- 只检查当前 POM 顶层的 `<properties>`；在 `profile` 中声明的属性不在检查范围内。
