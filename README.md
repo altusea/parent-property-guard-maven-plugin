@@ -22,7 +22,7 @@
 
 ```
 [ERROR] Property 'junit.version' is set to 5.9.0 in the current POM, which is lower than 5.10.2 from parent com.example:sample-parent:1.0.0.
-[ERROR] Failed to execute goal moe.cafe:parent-property-guard-maven-plugin:1.0.0:check
+[ERROR] Failed to execute goal io.github.altusea:parent-property-guard-maven-plugin:1.0.0:check
         on project sample-child-bad: Found 1 property override(s) below the parent POM's version: junit.version
 ```
 
@@ -47,7 +47,7 @@ mvn clean install
 <build>
   <plugins>
     <plugin>
-      <groupId>moe.cafe</groupId>
+      <groupId>io.github.altusea</groupId>
       <artifactId>parent-property-guard-maven-plugin</artifactId>
       <version>1.0.0</version>
       <executions>
@@ -69,7 +69,7 @@ mvn clean install
 ### 方式二：命令行直接调用
 
 ```bash
-mvn moe.cafe:parent-property-guard-maven-plugin:1.0.0:check
+mvn io.github.altusea:parent-property-guard-maven-plugin:1.0.0:check
 ```
 
 ## 参数
@@ -122,6 +122,19 @@ mvn -f examples/child-bad/pom.xml validate
 
 # 预期 BUILD SUCCESS
 mvn -f examples/child-good/pom.xml validate
+```
+
+示例默认引用已发布的 `1.0.0`。如果要从源码验证当前开发版本（例如 `1.0.0-SNAPSHOT`），先执行 `mvn install`，再给命令加上 `-DparentPropertyGuard.plugin.version=1.0.0-SNAPSHOT`。
+
+## 发布到 Maven Central
+
+项目已经配置好发布所需的 POM 元数据、`release` profile（sources/javadoc、GPG 签名、Central Portal 上传）和 `maven-release-plugin`。首次发布前需要完成 namespace 验证、Portal Token 和 GPG 密钥等一次性准备，步骤见 [RELEASING.md](RELEASING.md)。
+
+准备完成后执行：
+
+```bash
+mvn release:prepare
+mvn release:perform
 ```
 
 ## 测试

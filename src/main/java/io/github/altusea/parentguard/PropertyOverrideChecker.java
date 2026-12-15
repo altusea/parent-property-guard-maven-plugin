@@ -1,4 +1,4 @@
-package moe.cafe;
+package io.github.altusea.parentguard;
 
 import java.util.ArrayList;
 import java.util.Collection;

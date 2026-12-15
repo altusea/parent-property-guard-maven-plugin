@@ -14,6 +14,8 @@
   <artifactId>sample-child-bad</artifactId>
 
   <properties>
+    <!-- Version of the plugin under test; override with -DparentPropertyGuard.plugin.version=... for local snapshots. -->
+    <parentPropertyGuard.plugin.version>1.0.0</parentPropertyGuard.plugin.version>
     <!-- Lower than the parent's 5.10.2: must fail the build. -->
     <junit.version>5.9.0</junit.version>
     <!-- Higher than the parent's 33.0.0-jre: allowed. -->
@@ -29,9 +31,9 @@
   <build>
     <plugins>
       <plugin>
-        <groupId>moe.cafe</groupId>
+        <groupId>io.github.altusea</groupId>
         <artifactId>parent-property-guard-maven-plugin</artifactId>
-        <version>1.0.0</version>
+        <version>${parentPropertyGuard.plugin.version}</version>
         <executions>
           <execution>
             <goals>

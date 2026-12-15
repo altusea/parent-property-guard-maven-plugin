@@ -14,6 +14,8 @@
   <artifactId>sample-child-good</artifactId>
 
   <properties>
+    <!-- Version of the plugin under test; override with -DparentPropertyGuard.plugin.version=... for local snapshots. -->
+    <parentPropertyGuard.plugin.version>1.0.0</parentPropertyGuard.plugin.version>
     <!-- Upgrades are allowed. -->
     <junit.version>5.11.0</junit.version>
     <guava.version>34.0.0-jre</guava.version>
@@ -23,9 +25,9 @@
   <build>
     <plugins>
       <plugin>
-        <groupId>moe.cafe</groupId>
+        <groupId>io.github.altusea</groupId>
         <artifactId>parent-property-guard-maven-plugin</artifactId>
-        <version>1.0.0</version>
+        <version>${parentPropertyGuard.plugin.version}</version>
         <executions>
           <execution>
             <goals>
