@@ -37,9 +37,6 @@ cd parent-property-guard-maven-plugin
 mvn clean install
 ```
 
-> 当前坐标是示例值 `moe.cafe:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT`，
-> 发布前请把 `pom.xml` 里的 `groupId` / `artifactId` / `version` 和源码包名改成你自己的。
-
 ## 使用
 
 ### 方式一：绑定到 `validate` 阶段（推荐）

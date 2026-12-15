@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>com.example.parentguard.samples</groupId>
+    <artifactId>sample-parent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../parent/pom.xml</relativePath>
+  </parent>
+
+  <artifactId>sample-child-bad</artifactId>
+
+  <properties>
+    <!-- Lower than the parent's 5.10.2: must fail the build. -->
+    <junit.version>5.9.0</junit.version>
+    <!-- Higher than the parent's 33.0.0-jre: allowed. -->
+    <guava.version>34.0.0-jre</guava.version>
+    <!-- Equal to the parent's version: allowed. -->
+    <commons-lang3.version>3.14.0</commons-lang3.version>
+    <!-- Not a version: ignored. -->
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- New property that the parent does not define: ignored. -->
+    <my.local.version>1.0.0</my.local.version>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>moe.cafe</groupId>
+        <artifactId>parent-property-guard-maven-plugin</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>
