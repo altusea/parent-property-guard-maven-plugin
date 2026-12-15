@@ -22,7 +22,7 @@
 
 ```
 [ERROR] Property 'junit.version' is set to 5.9.0 in the current POM, which is lower than 5.10.2 from parent com.example:sample-parent:1.0.0.
-[ERROR] Failed to execute goal moe.cafe:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
+[ERROR] Failed to execute goal moe.cafe:parent-property-guard-maven-plugin:1.0.0:check
         on project sample-child-bad: Found 1 property override(s) below the parent POM's version: junit.version
 ```
 
@@ -49,7 +49,7 @@ mvn clean install
     <plugin>
       <groupId>moe.cafe</groupId>
       <artifactId>parent-property-guard-maven-plugin</artifactId>
-      <version>1.0.0-SNAPSHOT</version>
+      <version>1.0.0</version>
       <executions>
         <execution>
           <goals>
@@ -69,7 +69,7 @@ mvn clean install
 ### 方式二：命令行直接调用
 
 ```bash
-mvn moe.cafe:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
+mvn moe.cafe:parent-property-guard-maven-plugin:1.0.0:check
 ```
 
 ## 参数
