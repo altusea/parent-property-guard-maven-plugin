@@ -69,6 +69,10 @@ public class CheckParentPropertiesMojo extends AbstractMojo {
         }
 
         Map<String, String> effectiveCurrent = PropertyOverrideChecker.toStringMap(project.getProperties());
+        // The direct parent's effective properties already include properties inherited from
+        // the parent's own ancestors (grandparent POMs and above). Values overridden by the
+        // direct parent win. This is intentional: a property defined only in a grandparent is
+        // still part of the baseline a child must not lower.
         Map<String, String> effectiveParent = PropertyOverrideChecker.toStringMap(parent.getProperties());
 
         List<PropertyOverrideChecker.Violation> violations = PropertyOverrideChecker.findLowerVersionOverrides(

@@ -16,8 +16,9 @@
   <properties>
     <!-- Version of the plugin under test; override with -DparentPropertyGuard.plugin.version=... for local snapshots. -->
     <parentPropertyGuard.plugin.version>1.0.0</parentPropertyGuard.plugin.version>
-    <!-- Upgrades are allowed. -->
+    <!-- Upgrades are allowed, also over properties inherited from the grandparent. -->
     <junit.version>5.11.0</junit.version>
+    <slf4j.version>2.1.0</slf4j.version>
     <guava.version>34.0.0-jre</guava.version>
     <commons-lang3.version>3.14.0</commons-lang3.version>
   </properties>

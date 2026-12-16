@@ -16,8 +16,10 @@
   <properties>
     <!-- Version of the plugin under test; override with -DparentPropertyGuard.plugin.version=... for local snapshots. -->
     <parentPropertyGuard.plugin.version>1.0.0</parentPropertyGuard.plugin.version>
-    <!-- Lower than the parent's 5.10.2: must fail the build. -->
+    <!-- Lower than 5.10.2, which the parent inherits from the grandparent: must fail. -->
     <junit.version>5.9.0</junit.version>
+    <!-- Equal to the grandparent's value but lower than the parent's 2.0.14: must fail. -->
+    <slf4j.version>2.0.13</slf4j.version>
     <!-- Higher than the parent's 33.0.0-jre: allowed. -->
     <guava.version>34.0.0-jre</guava.version>
     <!-- Equal to the parent's version: allowed. -->

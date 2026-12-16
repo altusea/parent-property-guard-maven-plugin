@@ -4,15 +4,21 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.example.parentguard.samples</groupId>
+  <parent>
+    <groupId>com.example.parentguard.samples</groupId>
+    <artifactId>sample-grandparent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../grandparent/pom.xml</relativePath>
+  </parent>
+
   <artifactId>sample-parent</artifactId>
-  <version>1.0.0</version>
   <packaging>pom</packaging>
 
   <properties>
-    <junit.version>5.10.2</junit.version>
+    <!-- junit.version is not declared here; it is inherited from sample-grandparent. -->
+    <!-- Overrides sample-grandparent's 2.0.13: this value is the baseline for children. -->
+    <slf4j.version>2.0.14</slf4j.version>
     <guava.version>33.0.0-jre</guava.version>
     <commons-lang3.version>3.14.0</commons-lang3.version>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 </project>
