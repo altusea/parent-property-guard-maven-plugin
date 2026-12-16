@@ -14,8 +14,8 @@
   <artifactId>sample-child-good</artifactId>
 
   <properties>
-    <!-- Version of the plugin under test; override with -DparentPropertyGuard.plugin.version=... for local snapshots. -->
-    <parentPropertyGuard.plugin.version>1.0.0</parentPropertyGuard.plugin.version>
+    <!-- Version of the plugin under test; override with -DparentPropertyGuard.plugin.version=... to test another version. -->
+    <parentPropertyGuard.plugin.version>1.0.0-SNAPSHOT</parentPropertyGuard.plugin.version>
     <!-- Upgrades are allowed, also over properties inherited from the grandparent. -->
     <junit.version>5.11.0</junit.version>
     <slf4j.version>2.1.0</slf4j.version>

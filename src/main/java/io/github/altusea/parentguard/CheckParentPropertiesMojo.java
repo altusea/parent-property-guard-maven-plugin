@@ -45,26 +45,29 @@ public class CheckParentPropertiesMojo extends AbstractMojo {
 
     @Override
     public void execute() throws MojoExecutionException, MojoFailureException {
+        String modulePrefix = "[module " + project.getGroupId() + ":" + project.getArtifactId()
+                + ":" + project.getVersion() + "] ";
+
         if (skip) {
-            getLog().info("Skipping parent property check (parentPropertyGuard.skip=true).");
+            getLog().info(modulePrefix + "Skipping parent property check (parentPropertyGuard.skip=true).");
             return;
         }
 
         MavenProject parent = project.getParent();
         if (parent == null) {
-            getLog().info("Project has no parent POM; nothing to check.");
+            getLog().info(modulePrefix + "Project has no parent POM; nothing to check.");
             return;
         }
 
         Model originalModel = project.getOriginalModel();
         if (originalModel == null || originalModel.getProperties() == null) {
-            getLog().warn("The original POM model is not available; skipping parent property check.");
+            getLog().warn(modulePrefix + "The original POM model is not available; skipping parent property check.");
             return;
         }
 
         Map<String, String> declaredInCurrent = PropertyOverrideChecker.toStringMap(originalModel.getProperties());
         if (declaredInCurrent.isEmpty()) {
-            getLog().info("The current POM declares no properties; nothing to check.");
+            getLog().info(modulePrefix + "The current POM declares no properties; nothing to check.");
             return;
         }
 
@@ -80,13 +83,14 @@ public class CheckParentPropertiesMojo extends AbstractMojo {
 
         String parentLabel = parent.getGroupId() + ":" + parent.getArtifactId() + ":" + parent.getVersion();
         if (violations.isEmpty()) {
-            getLog().info("Checked " + declaredInCurrent.size() + " declared propert" + (declaredInCurrent.size() == 1 ? "y" : "ies")
+            getLog().info(modulePrefix + "Checked " + declaredInCurrent.size() + " declared propert"
+                    + (declaredInCurrent.size() == 1 ? "y" : "ies")
                     + " against parent " + parentLabel + ": no property lowers a parent version.");
             return;
         }
 
         for (PropertyOverrideChecker.Violation violation : violations) {
-            String message = "Property '" + violation.property() + "' is set to " + violation.currentValue()
+            String message = modulePrefix + "Property '" + violation.property() + "' is set to " + violation.currentValue()
                     + " in the current POM, which is lower than " + violation.parentValue()
                     + " from parent " + parentLabel + ".";
             if (failOnViolation) {

@@ -21,10 +21,12 @@
 插件会报错并终止构建：
 
 ```
-[ERROR] Property 'junit.version' is set to 5.9.0 in the current POM, which is lower than 5.10.2 from parent com.example:sample-parent:1.0.0.
-[ERROR] Failed to execute goal io.github.altusea:parent-property-guard-maven-plugin:1.0.0:check
+[ERROR] [module com.example:sample-child:1.0.0] Property 'junit.version' is set to 5.9.0 in the current POM, which is lower than 5.10.2 from parent com.example:sample-parent:1.0.0.
+[ERROR] Failed to execute goal io.github.altusea:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
         on project sample-child-bad: Found 1 property override(s) below the parent POM's version: junit.version
 ```
+
+日志中的 `[module groupId:artifactId:version]` 是当前正在检查的模块；多模块构建时可以据此定位是哪一模块触发了规则。
 
 升级（`5.11.0`）、保持一致（`5.10.2`）、新增父 POM 没有的属性、覆盖非版本号属性（如编码、路径）都不会报错。
 
@@ -49,7 +51,7 @@ mvn clean install
     <plugin>
       <groupId>io.github.altusea</groupId>
       <artifactId>parent-property-guard-maven-plugin</artifactId>
-      <version>1.0.0</version>
+      <version>1.0.0-SNAPSHOT</version>
       <executions>
         <execution>
           <goals>
@@ -69,7 +71,7 @@ mvn clean install
 ### 方式二：命令行直接调用
 
 ```bash
-mvn io.github.altusea:parent-property-guard-maven-plugin:1.0.0:check
+mvn io.github.altusea:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
 ```
 
 ## 参数
@@ -136,7 +138,35 @@ mvn -f examples/child-bad/pom.xml validate
 mvn -f examples/child-good/pom.xml validate
 ```
 
-示例默认引用已发布的 `1.0.0`。如果要从源码验证当前开发版本（例如 `1.0.0-SNAPSHOT`），先执行 `mvn install`，再给命令加上 `-DparentPropertyGuard.plugin.version=1.0.0-SNAPSHOT`。
+示例默认使用 `1.0.0-SNAPSHOT`，与当前 `pom.xml` 版本一致；在项目根目录执行 `mvn install` 后即可直接运行。要验证其他版本时，修改示例里的 `parentPropertyGuard.plugin.version`，或命令行覆盖，例如 `-DparentPropertyGuard.plugin.version=1.0.0`。
+
+## 常见问题
+
+### `Plugin io.github.altusea:parent-property-guard-maven-plugin:1.0.0 or one of its dependencies could not be resolved`
+
+本地 `mvn install` 安装的是当前 `pom.xml` 的版本（当前为 `1.0.0-SNAPSHOT`），但 POM 或命令行引用的是另一个版本（例如尚未发布的 `1.0.0`）。让两处版本保持一致；或者用属性覆盖：
+
+```bash
+mvn -f examples/child-bad/pom.xml validate -DparentPropertyGuard.plugin.version=1.0.0-SNAPSHOT
+```
+
+### `No plugin found for prefix 'parent-property-guard'`
+
+短前缀需要插件在 Maven 的 pluginGroups 中。改用完整坐标：
+
+```bash
+mvn io.github.altusea:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
+```
+
+或在 `~/.m2/settings.xml` 的 `<pluginGroups>` 中加入 `io.github.altusea`。
+
+### `Found N property override(s) below the parent POM's version`
+
+这是检查到子 POM 确实降低了父 POM 的版本，属于预期行为。如果只想先看告警而不让构建失败：
+
+```bash
+mvn validate -DparentPropertyGuard.failOnViolation=false
+```
 
 ## 发布到 Maven Central
 
