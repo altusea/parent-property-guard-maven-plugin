@@ -88,8 +88,8 @@ public class CheckParentPropertiesMojo extends AbstractMojo {
         }
         if (CheckReport.STATUS_VIOLATION.equals(result.status())) {
             for (PropertyOverrideChecker.Violation violation : result.violations()) {
-                String message = modulePrefix + "Property '" + violation.property() + "' is set to "
-                        + violation.currentValue() + " in the current POM, which is lower than "
+                String message = modulePrefix + "Property '" + violation.property() + "': current value "
+                        + violation.currentValue() + " is lower than parent value "
                         + violation.parentValue() + " from parent " + parentLabel(result.parent()) + ".";
                 if (failOnViolation) {
                     getLog().error(message);
@@ -99,11 +99,11 @@ public class CheckParentPropertiesMojo extends AbstractMojo {
             }
             writeReport(result.toReport(), modulePrefix);
             if (failOnViolation) {
-                String names = result.violations().stream()
-                        .map(PropertyOverrideChecker.Violation::property)
+                String details = result.violations().stream()
+                        .map(PropertyOverrideChecker.Violation::describe)
                         .collect(Collectors.joining(", "));
                 throw new MojoFailureException("Found " + result.violations().size()
-                        + " property override(s) below the parent POM's version: " + names);
+                        + " property override(s) below the parent POM's version: " + details);
             }
             return;
         }

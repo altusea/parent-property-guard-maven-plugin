@@ -21,9 +21,9 @@
 插件会报错并终止构建：
 
 ```
-[ERROR] [module com.example:sample-child:1.0.0] Property 'junit.version' is set to 5.9.0 in the current POM, which is lower than 5.10.2 from parent com.example:sample-parent:1.0.0.
+[ERROR] [module com.example:sample-child:1.0.0] Property 'junit.version': current value 5.9.0 is lower than parent value 5.10.2 from parent com.example:sample-parent:1.0.0.
 [ERROR] Failed to execute goal io.github.altusea:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
-        on project sample-child-bad: Found 1 property override(s) below the parent POM's version: junit.version
+        on project sample-child-bad: Found 1 property override(s) below the parent POM's version: junit.version (current=5.9.0, parent=5.10.2)
 ```
 
 日志中的 `[module groupId:artifactId:version]` 是当前正在检查的模块；多模块构建时可以据此定位是哪一模块触发了规则。

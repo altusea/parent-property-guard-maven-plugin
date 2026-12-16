@@ -75,6 +75,14 @@ class PropertyOverrideCheckerTest {
     }
 
     @Test
+    void violationDescriptionContainsCurrentAndParentValues() {
+        PropertyOverrideChecker.Violation violation =
+                new PropertyOverrideChecker.Violation("junit.version", "5.9.0", "5.10.2");
+
+        assertEquals("junit.version (current=5.9.0, parent=5.10.2)", violation.describe());
+    }
+
+    @Test
     void qualifiersAreComparedLikeMavenVersions() {
         assertTrue(PropertyOverrideChecker.compareVersions("1.0.0-SNAPSHOT", "1.0.0") < 0);
         assertTrue(PropertyOverrideChecker.compareVersions("1.0.0-rc1", "1.0.0") < 0);

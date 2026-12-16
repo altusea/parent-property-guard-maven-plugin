@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.stream.Collectors;
 
 import org.apache.maven.plugin.AbstractMojo;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -74,7 +75,6 @@ public class CheckParentPropertiesAggregateMojo extends AbstractMojo {
         }
 
         List<CheckReport> moduleReports = new ArrayList<>();
-        List<String> violatingModules = new ArrayList<>();
         int totalViolations = 0;
 
         for (MavenProject moduleProject : reactorProjects) {
@@ -105,8 +105,8 @@ public class CheckParentPropertiesAggregateMojo extends AbstractMojo {
                 }
             } else if (CheckReport.STATUS_VIOLATION.equals(result.status())) {
                 for (PropertyOverrideChecker.Violation violation : result.violations()) {
-                    String message = modulePrefix + "Property '" + violation.property() + "' is set to "
-                            + violation.currentValue() + " in the current POM, which is lower than "
+                    String message = modulePrefix + "Property '" + violation.property() + "': current value "
+                            + violation.currentValue() + " is lower than parent value "
                             + violation.parentValue() + " from parent " + parentLabel(result.parent()) + ".";
                     if (failOnViolation) {
                         getLog().error(message);
@@ -115,7 +115,6 @@ public class CheckParentPropertiesAggregateMojo extends AbstractMojo {
                     }
                 }
                 totalViolations += result.violations().size();
-                violatingModules.add(moduleProject.getArtifactId());
             } else {
                 throw new MojoExecutionException("Unexpected parent property check status: " + result.status());
             }
@@ -129,9 +128,18 @@ public class CheckParentPropertiesAggregateMojo extends AbstractMojo {
         writeReport(aggregate);
 
         if (totalViolations > 0) {
+            long violatingModuleCount = moduleReports.stream()
+                    .filter(r -> CheckReport.STATUS_VIOLATION.equals(r.status()))
+                    .count();
+            String details = moduleReports.stream()
+                    .filter(r -> CheckReport.STATUS_VIOLATION.equals(r.status()))
+                    .map(r -> r.module().artifactId() + " [" + r.violations().stream()
+                            .map(PropertyOverrideChecker.Violation::describe)
+                            .collect(Collectors.joining(", ")) + "]")
+                    .collect(Collectors.joining(", "));
             String message = "Found " + totalViolations
                     + " property override(s) below the parent POM's version in "
-                    + violatingModules.size() + " module(s): " + String.join(", ", violatingModules);
+                    + violatingModuleCount + " module(s): " + details;
             if (failOnViolation) {
                 throw new MojoFailureException(message);
             }

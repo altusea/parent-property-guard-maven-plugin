@@ -109,5 +109,10 @@ public final class PropertyOverrideChecker {
 
     /** One property that lowers a version defined by the parent POM. */
     public record Violation(String property, String currentValue, String parentValue) {
+
+        /** Short representation with both values, used in summaries. */
+        public String describe() {
+            return property + " (current=" + currentValue + ", parent=" + parentValue + ")";
+        }
     }
 }
