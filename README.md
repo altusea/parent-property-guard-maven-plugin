@@ -81,12 +81,15 @@ mvn io.github.altusea:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check
 | `skip` | `parentPropertyGuard.skip` | `false` | 跳过检查 |
 | `failOnViolation` | `parentPropertyGuard.failOnViolation` | `true` | 违规时是否使构建失败；设为 `false` 时只输出 WARN |
 | `excludedProperties` | `parentPropertyGuard.excludedProperties` | 空 | 永不检查的属性名列表；命令行可用逗号分隔，如 `-DparentPropertyGuard.excludedProperties=api.version,foo.version` |
+| `jsonReportFile` | `parentPropertyGuard.jsonReportFile` | 未设置（不生成） | 仅 `check`：单模块 JSON 报告输出路径；相对路径按当前模块的 basedir 解析，父目录会自动创建 |
+| `aggregateReportFile` | `parentPropertyGuard.aggregateReportFile` | 未设置（不生成） | 仅 `check-aggregate`：所有模块汇总的 JSON 报告输出路径；相对路径按聚合根项目的 basedir 解析，父目录会自动创建 |
 
 POM 中配置示例：
 
 ```xml
 <configuration>
   <failOnViolation>false</failOnViolation>
+  <jsonReportFile>${project.build.directory}/parent-property-guard-report.json</jsonReportFile>
   <excludedProperties>
     <excludedProperty>api.level</excludedProperty>
   </excludedProperties>
@@ -97,6 +100,193 @@ POM 中配置示例：
 
 ```bash
 mvn validate -DparentPropertyGuard.failOnViolation=false
+```
+
+## 流水线集成（JSON 报告）
+
+插件支持两种 JSON 报告：
+
+- `check`（逐模块）：每个模块写自己的报告，使用 `jsonReportFile`，报告 schema 为 `1`。
+- `check-aggregate`（聚合）：在聚合根执行一次，检查当前 reactor 的所有项目，只写一份报告，使用 `aggregateReportFile`，报告 schema 为 `2`。
+
+两种报告都在构建失败抛出异常之前写入，因此失败时也能读取；跳过检查、无父 POM 等情况同样会写报告。不设置对应路径时不会生成文件，原有日志和退出码行为不变。
+
+### 单模块 / 逐模块报告（`check`）
+
+推荐在 POM 中用 `${project.build.directory}` 指定每个模块各自的路径，避免多模块互相覆盖：
+
+```xml
+<configuration>
+  <jsonReportFile>${project.build.directory}/parent-property-guard-report.json</jsonReportFile>
+</configuration>
+```
+
+命令行方式：
+
+```bash
+mvn -pl module-a validate \
+  -DparentPropertyGuard.jsonReportFile=target/parent-property-guard-report.json
+```
+
+单模块报告示例（`status=violation`）：
+
+```json
+{
+  "schemaVersion": 1,
+  "status": "violation",
+  "buildFailed": true,
+  "module": {
+    "groupId": "com.example.parentguard.samples",
+    "artifactId": "sample-child-bad",
+    "version": "1.0.0"
+  },
+  "parent": {
+    "groupId": "com.example.parentguard.samples",
+    "artifactId": "sample-parent",
+    "version": "1.0.0"
+  },
+  "declaredProperties": 7,
+  "violations": [
+    {
+      "property": "junit.version",
+      "currentValue": "5.9.0",
+      "parentValue": "5.10.2"
+    }
+  ]
+}
+```
+
+字段说明：
+
+| 字段 | 说明 |
+| --- | --- |
+| `schemaVersion` | 报告结构版本：单模块为 `1`，聚合报告为 `2` |
+| `status` | `passed`（检查通过）、`violation`（发现降级）、`skipped`（跳过/模型不可用）、`not-applicable`（无父 POM） |
+| `buildFailed` | 该模块/本次构建是否以失败结束；`violation` 且 `failOnViolation=true` 时为 `true`，`failOnViolation=false` 时为 `false` |
+| `module` | 当前检查模块的 Maven 坐标 |
+| `parent` | 直接父 POM 的 Maven 坐标，无父 POM 时为 `null` |
+| `declaredProperties` | 当前 POM 声明的属性数量；跳过或无父 POM 时为 `0` |
+| `violations` | 违规属性列表，每项包含 `property`、`currentValue`、`parentValue` |
+
+### 多模块聚合报告（`check-aggregate`）
+
+把聚合 goal 绑定在聚合根 POM 上一次，并用 `<inherited>false</inherited>` 阻止子模块重复执行：
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>io.github.altusea</groupId>
+      <artifactId>parent-property-guard-maven-plugin</artifactId>
+      <version>1.0.0-SNAPSHOT</version>
+      <inherited>false</inherited>
+      <executions>
+        <execution>
+          <id>aggregate-check</id>
+          <goals>
+            <goal>check-aggregate</goal>
+          </goals>
+          <configuration>
+            <aggregateReportFile>${project.build.directory}/parent-property-guard-report.json</aggregateReportFile>
+          </configuration>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
+</build>
+```
+
+从聚合根目录执行完整 reactor：
+
+```bash
+mvn -B validate
+```
+
+也可以在命令行直接调用聚合 goal（不需要先在 POM 中绑定）：
+
+```bash
+mvn -B io.github.altusea:parent-property-guard-maven-plugin:1.0.0-SNAPSHOT:check-aggregate \
+  -DparentPropertyGuard.aggregateReportFile=target/parent-property-guard-report.json
+```
+
+说明：
+
+- `check-aggregate` 会自己检查当前 reactor 中的所有项目，不需要再逐个绑定 `check`。如果两种 goal 同时绑定，会重复检查并生成两套日志和报告；聚合场景建议只绑定聚合 goal。
+- 聚合使用一份共享配置：`skip`、`failOnViolation`、`excludedProperties` 作用于所有模块。单个模块也可以在自身的 `<properties>` 中设置 `parentPropertyGuard.skip=true` 来跳过该模块。
+- 报告包含 `${reactorProjects}` 中的所有项目，也包括聚合根工程自身（根工程没有父 POM 时其状态为 `not-applicable`）。
+- 聚合报告路径按执行聚合 goal 的根项目 basedir 解析。聚合 goal 需要在聚合根上运行；从子模块单独构建或 `-pl` 未包含聚合根工程时，不会生成聚合报告。
+
+聚合报告示例（`schemaVersion=2`）：
+
+```json
+{
+  "schemaVersion": 2,
+  "status": "violation",
+  "buildFailed": true,
+  "moduleCount": 3,
+  "modules": [
+    {
+      "status": "not-applicable",
+      "buildFailed": false,
+      "module": {
+        "groupId": "com.example.agg",
+        "artifactId": "root",
+        "version": "1.0.0"
+      },
+      "parent": null,
+      "declaredProperties": 0,
+      "violations": []
+    },
+    {
+      "status": "violation",
+      "buildFailed": true,
+      "module": {
+        "groupId": "com.example.agg",
+        "artifactId": "module-a",
+        "version": "1.0.0"
+      },
+      "parent": {
+        "groupId": "com.example.agg",
+        "artifactId": "root",
+        "version": "1.0.0"
+      },
+      "declaredProperties": 1,
+      "violations": [
+        {
+          "property": "junit.version",
+          "currentValue": "5.9.0",
+          "parentValue": "5.10.2"
+        }
+      ]
+    }
+  ]
+}
+```
+
+聚合报告的顶层字段：
+
+| 字段 | 说明 |
+| --- | --- |
+| `schemaVersion` | 固定为 `2` |
+| `status` | 任一模块有违规时为 `violation`；否则至少一个模块为 `passed` 时为 `passed`；否则至少一个为 `skipped` 时为 `skipped`；否则为 `not-applicable` |
+| `buildFailed` | 任一模块的 `buildFailed` 为 `true` 时为 `true`；受 `failOnViolation` 影响 |
+| `moduleCount` | `modules` 数组长度 |
+| `modules` | 每个模块对应一个条目，字段与单模块报告相同（`status`、`buildFailed`、`module`、`parent`、`declaredProperties`、`violations`），不含 `schemaVersion` |
+
+如果希望流水线自己根据报告决定是否失败，可以配合 `failOnViolation=false`：
+
+```bash
+# 逐模块报告
+mvn -B validate \
+  -DparentPropertyGuard.failOnViolation=false \
+  -DparentPropertyGuard.jsonReportFile=target/parent-property-guard-report.json
+jq -e '.violations | length == 0' target/parent-property-guard-report.json
+
+# 聚合报告
+mvn -B validate \
+  -DparentPropertyGuard.failOnViolation=false \
+  -DparentPropertyGuard.aggregateReportFile=target/parent-property-guard-report.json
+jq -e '([.modules[].violations[]] | length) == 0' target/parent-property-guard-report.json
 ```
 
 ## 判定规则
@@ -185,7 +375,7 @@ mvn release:perform
 mvn test
 ```
 
-单元测试覆盖：检测降级、忽略升级/相等/新增属性/非版本值/排除项、解析表达式后的当前值、`ComparableVersion` 排序语义等。`examples/` 中的三层 POM（grandparent → parent → child）覆盖了父 POM 本身也有 parent 的场景。
+单元测试覆盖：检测降级、忽略升级/相等/新增属性/非版本值/排除项、解析表达式后的当前值、`ComparableVersion` 排序语义，以及单模块/聚合 JSON 报告的 schema、空违规、空父 POM、字符串转义和目录创建等。`examples/` 中的三层 POM（grandparent → parent → child）覆盖了父 POM 本身也有 parent 的场景。
 
 ## 已知边界
 
